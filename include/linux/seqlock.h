@@ -79,6 +79,14 @@ static inline unsigned raw_read_seqcount(const seqcount_t *s)
 	return ret;
 }
 
+/* local backport */
+static inline void raw_write_seqcount_latch(seqcount_t *s)
+{
+	smp_wmb();	/* prior stores before incrementing "sequence" */
+	s->sequence++;
+	smp_wmb();	/* increment "sequence" before following stores */
+}
+
 /**
  * read_seqcount_begin - begin a seq-read critical section
  * @s: pointer to seqcount_t
