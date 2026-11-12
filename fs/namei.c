@@ -4303,6 +4303,18 @@ SYSCALL_DEFINE2(rename, const char __user *, oldname, const char __user *, newna
 	return sys_renameat(AT_FDCWD, oldname, AT_FDCWD, newname);
 }
 
+/*
+ * local (athene): minimal renameat2 for Android 14+ bionic, whose arm64 rename()/renameat()
+ * call renameat2. Only flags == 0 is supported (RENAME_NOREPLACE/EXCHANGE/WHITEOUT -> EINVAL).
+ */
+SYSCALL_DEFINE5(renameat2, int, olddfd, const char __user *, oldname,
+		int, newdfd, const char __user *, newname, unsigned int, flags)
+{
+	if (flags)
+		return -EINVAL;
+	return sys_renameat(olddfd, oldname, newdfd, newname);
+}
+
 int vfs_readlink(struct dentry *dentry, char __user *buffer, int buflen, const char *link)
 {
 	int len;
