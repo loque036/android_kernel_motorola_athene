@@ -4305,13 +4305,30 @@ SYSCALL_DEFINE2(rename, const char __user *, oldname, const char __user *, newna
 
 /*
  * local (athene): minimal renameat2 for Android 14+ bionic, whose arm64 rename()/renameat()
- * call renameat2. Only flags == 0 is supported (RENAME_NOREPLACE/EXCHANGE/WHITEOUT -> EINVAL).
+ * call renameat2, and for netbpfload which pins with RENAME_NOREPLACE.
+ * flags == 0 -> sys_renameat(); RENAME_NOREPLACE is emulated with a lookup of the target first
+ * (not atomic against a concurrent creator - acceptable for this backport);
+ * RENAME_EXCHANGE / RENAME_WHITEOUT -> EINVAL.
  */
+#ifndef RENAME_NOREPLACE
+#define RENAME_NOREPLACE	(1 << 0)
+#endif
 SYSCALL_DEFINE5(renameat2, int, olddfd, const char __user *, oldname,
 		int, newdfd, const char __user *, newname, unsigned int, flags)
 {
-	if (flags)
+	if (flags & ~RENAME_NOREPLACE)
 		return -EINVAL;
+	if (flags & RENAME_NOREPLACE) {
+		struct path p;
+		int err = user_path_at(newdfd, newname, 0, &p);
+
+		if (!err) {
+			path_put(&p);
+			return -EEXIST;
+		}
+		if (err != -ENOENT)
+			return err;
+	}
 	return sys_renameat(olddfd, oldname, newdfd, newname);
 }
 
