@@ -1122,6 +1122,13 @@ static int ffs_aio_cancel(struct kiocb *kiocb)
 	else
 		value = -EINVAL;
 	spin_unlock_irq(&epfile->ffs->eps_lock);
+	/*
+	 * kiocb_cancel() on 3.10 takes a reference on the kiocb before calling
+	 * the cancel hook and leaves it to the hook to drop it (gadgetfs does
+	 * the same). Without this every cancelled request keeps its file, so
+	 * the epfile is never released and ep0 stays EBUSY for the next adbd.
+	 */
+	aio_put_req(kiocb);
 	return value;
 }
 static ssize_t ffs_epfile_aio_write(struct kiocb *kiocb,
