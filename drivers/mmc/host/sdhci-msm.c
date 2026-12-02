@@ -3486,12 +3486,24 @@ static void sdhci_set_default_hw_caps(struct sdhci_msm_host *msm_host,
 }
 
 #ifdef CONFIG_MMC_CQ_HCI
+/*
+ * local: eMMC command queueing is off unless sdhci_msm.cmdq=1 is on the kernel command line.
+ * With it on, a page-cache read could stay incomplete forever under memory pressure (page left
+ * locked, no I/O error), and every task touching that file hung in D state (frozen UI).
+ */
+static bool cmdq;
+module_param(cmdq, bool, S_IRUGO);
+
 static void sdhci_msm_cmdq_init(struct sdhci_host *host,
 				struct platform_device *pdev)
 {
 	struct sdhci_pltfm_host *pltfm_host = sdhci_priv(host);
 	struct sdhci_msm_host *msm_host = pltfm_host->priv;
 
+	if (!cmdq) {
+		dev_info(&pdev->dev, "command queueing off (sdhci_msm.cmdq=1 turns it on)\n");
+		return;
+	}
 	host->cq_host = cmdq_pltfm_init(pdev);
 	if (IS_ERR(host->cq_host))
 		dev_dbg(&pdev->dev, "cmdq-pltfm init: failed: %ld\n",
