@@ -69,6 +69,17 @@ static void ospl2xx_load_config(struct work_struct *work)
 		    ospl2xx_config[i]->data == NULL ||
 		    ospl2xx_config[i]->size <= 0) {
 			pr_debug("failed to load config[%d], ret=%d\n", i, ret);
+			/*
+			 * local: these optional tuning files do not exist on this
+			 * device. A request that ueventd never answers waits for the
+			 * 60 s firmware timeout, the last one into shutdown, which
+			 * made every reboot about a minute longer. Stop at the first
+			 * missing file.
+			 */
+			if (!ret)
+				release_firmware(ospl2xx_config[i]);
+			ospl2xx_config[i] = NULL;
+			break;
 		} else {
 			pr_debug("loading external configuration %s\n",
 				ospl2xx_ext_config_tables[i]);
