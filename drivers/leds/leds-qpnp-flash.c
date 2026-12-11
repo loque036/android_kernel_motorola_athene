@@ -1269,6 +1269,23 @@ static void qpnp_flash_led_work(struct work_struct *work)
 	}
 
 	if (flash_node->type == TORCH) {
+		/*
+		 * local (217): the PMIC latches a new torch current only when the
+		 * strobe is enabled. If the torch is already on, drop the strobe
+		 * here; it is enabled again below, after the current registers.
+		 */
+		if (flash_node->flash_on && flash_node->id == FLASH_LED_SWITCH) {
+			rc = qpnp_led_masked_write(led->spmi_dev,
+				FLASH_LED_STROBE_CTRL(led->base),
+				FLASH_STROBE_MASK | FLASH_LED_STROBE_TYPE_HW,
+				FLASH_LED_DISABLE);
+			if (rc) {
+				dev_err(&led->spmi_dev->dev,
+					"Strobe re-arm failed\n");
+				goto exit_flash_led_work;
+			}
+		}
+
 		rc = qpnp_led_masked_write(led->spmi_dev,
 			FLASH_LED_UNLOCK_SECURE(led->base),
 			FLASH_SECURE_MASK, FLASH_UNLOCK_SECURE);
