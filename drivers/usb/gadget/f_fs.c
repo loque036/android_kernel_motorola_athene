@@ -833,6 +833,7 @@ static void ffs_user_copy_worker(struct work_struct *work)
 						   work);
 	int ret = io_data->req->status ? io_data->req->status :
 					 io_data->req->actual;
+	struct ffs_epfile *epfile;
 	if (io_data->read && ret > 0) {
 		int i;
 		size_t pos = 0;
@@ -848,9 +849,18 @@ static void ffs_user_copy_worker(struct work_struct *work)
 		}
 		unuse_mm(io_data->mm);
 	}
+	/*
+	 * aio_complete() frees the kiocb, so it must not be touched afterwards
+	 * (upstream 38740a5b87d5). Take the request away from ffs_aio_cancel()
+	 * first: it looks at ->private under the same lock.
+	 */
+	epfile = io_data->kiocb->ki_filp->private_data;
+	spin_lock_irq(&epfile->ffs->eps_lock);
+	io_data->kiocb->private = NULL;
+	spin_unlock_irq(&epfile->ffs->eps_lock);
+
 	aio_complete(io_data->kiocb, ret, ret);
 	usb_ep_free_request(io_data->ep, io_data->req);
-	io_data->kiocb->private = NULL;
 	if (io_data->read)
 		kfree(io_data->iovec);
 	kfree(io_data->buf);
@@ -1112,11 +1122,12 @@ ffs_epfile_open(struct inode *inode, struct file *file)
 
 static int ffs_aio_cancel(struct kiocb *kiocb)
 {
-	struct ffs_io_data *io_data = kiocb->private;
+	struct ffs_io_data *io_data;
 	struct ffs_epfile *epfile = kiocb->ki_filp->private_data;
 	int value;
 	ENTER();
 	spin_lock_irq(&epfile->ffs->eps_lock);
+	io_data = kiocb->private;
 	if (likely(io_data && io_data->ep && io_data->req))
 		value = usb_ep_dequeue(io_data->ep, io_data->req);
 	else
