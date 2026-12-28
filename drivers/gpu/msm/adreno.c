@@ -2036,6 +2036,12 @@ static int adreno_getproperty(struct kgsl_device *device,
 			memset(&devinfo, 0, sizeof(devinfo));
 			devinfo.device_id = device->id+1;
 			devinfo.chip_id = adreno_dev->chipid;
+			/*
+			 * The Android 4.4 driver only knows the first revision of
+			 * the Adreno 405 and creates no context for any other
+			 */
+			if (adreno_is_a405(adreno_dev))
+				devinfo.chip_id &= ~0xff;
 			devinfo.mmu_enabled = kgsl_mmu_enabled();
 			devinfo.gmem_gpubaseaddr = adreno_dev->gmem_base;
 			devinfo.gmem_sizebytes = adreno_dev->gmem_size;
