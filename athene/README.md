@@ -14,14 +14,19 @@ It is a fork of [Moto-G4-Plus-CAF/android_kernel_motorola_athene](https://github
   direct-I/O from ion mappings, eMMC command queueing off, the Opalum speaker driver's config
   requests, and the flash LED torch-current change. The port kit's `kernel/local-patches/` has the
   same commits as patch files.
-- **The release configs** (last commit).
+- **The release configs** in `athene/`.
 
 ## Builds
 
 | Build | Commit | Config |
 |---|---|---|
-| LineageOS 24.0 release | tag `los-24.0-release` (this branch) | `athene/los24-release.config` |
-| TWRP build 5 | tag `twrp-build5` (`690c0a2f8f0`) | `athene/twrp-build5.config` (in the last commit of this branch) |
+| LineageOS 24.0 release (2026-12-26) | tag `los-24.0-release` (`67280c20d1c`) | `athene/los24-release.config` |
+| TWRP build 6 | tag `twrp-build6` (`23c4b3f0826`) | `athene/twrp-build5.config` (same config as build 5) |
+| TWRP build 5 | tag `twrp-build5` (`690c0a2f8f0`) | `athene/twrp-build5.config` (on this branch) |
+
+Until 2026-12-28 `los-24.0-release` pointed to `1ce22041e9c`, the kernel of an earlier build. That
+kernel can freeze while connected to a PC (USB FunctionFS use after free, fixed in `67280c20d1c`).
+If you fetched the tag before, run `git fetch --tags --force`.
 
 The configs are the exact `.config` files of the shipped kernels; they came from
 `arch/arm64/configs/athene_defconfig` plus the fragment `arch/arm64/configs/athene_local.config`.
