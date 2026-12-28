@@ -20,6 +20,20 @@ config ASHMEM
 	  It is, in theory, a good memory allocator for low-memory devices,
 	  because it can discard shared memory units when under memory pressure.
 
+config ANDROID_LOGGER
+	bool "Android log driver"
+	default n
+	---help---
+	  /dev/log/{main,events,radio,system}: the log buffers of Android up to
+	  4.4, which has no logd.
+
+config ANDROID_INTF_ALARM_DEV
+	bool "Android alarm driver"
+	depends on RTC_CLASS
+	default n
+	---help---
+	  /dev/alarm, used by the alarm manager of Android up to 4.4.
+
 config ANDROID_TIMED_OUTPUT
 	bool "Timed output class driver"
 	default y
