@@ -27,6 +27,7 @@
 /*                                                                      */
 /************************************************************************/
 
+#include <linux/math64.h>
 #include <linux/slab.h>
 #include <linux/vmalloc.h>
 
@@ -383,7 +384,7 @@ int amap_create(struct super_block *sb, u32 pack_ratio, u32 sect_per_au, u32 hid
 
 	amap->sb = sb;
 
-	amap->n_au = (fsi->num_sectors + misaligned_sect + sect_per_au - 1) / sect_per_au;
+	amap->n_au = div_u64(fsi->num_sectors + misaligned_sect + sect_per_au - 1, sect_per_au);
 	amap->n_clean_au = 0;
 	amap->n_full_au = 0;
 
