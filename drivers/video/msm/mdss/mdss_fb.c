@@ -1803,12 +1803,21 @@ static int mdss_fb_start_disp_thread(struct msm_fb_data_type *mfd)
 
 static void mdss_fb_stop_disp_thread(struct msm_fb_data_type *mfd)
 {
+	struct task_struct *disp_thread;
+
 	pr_debug("%pS: stop display thread fb%d\n",
 		__builtin_return_address(0), mfd->index);
 	mutex_lock(&mfd->mdp_sync_pt_data.sync_mutex);
-	kthread_stop(mfd->disp_thread);
+	disp_thread = mfd->disp_thread;
 	mfd->disp_thread = NULL;
 	mutex_unlock(&mfd->mdp_sync_pt_data.sync_mutex);
+
+	/*
+	 * Wait without the lock: the thread takes it to finish its last frame.
+	 * At shutdown nobody has waited for that frame, so it can still run.
+	 */
+	if (disp_thread)
+		kthread_stop(disp_thread);
 }
 
 static void mdss_panel_validate_debugfs_info(struct msm_fb_data_type *mfd)
